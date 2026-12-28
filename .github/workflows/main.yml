@@ -1,0 +1,27 @@
+name: Build NBT Evo
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q nf-gauges-x3-updated-source.zip
+      - id: pins
+        run: echo "sdk=$(cat nf-gauges-main/release/sdk.ref)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: NBTFoundry/sdk
+          ref: ${{ steps.pins.outputs.sdk }}
+          path: sdk
+          submodules: true
+      - run: make -C sdk toolchain
+      - run: make -C nf-gauges-main -j"$(nproc)" module
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nbt-gauges-x3-evo-arm
+          path: nf-gauges-main/build/nbt-gauges.so
